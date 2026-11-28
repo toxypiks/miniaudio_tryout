@@ -12,7 +12,7 @@ typedef struct Wave_Generator {
 } Wave_Generator;
 
 
-void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
+void data_callback_output(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 {
     Wave_Generator *gen = pDevice->pUserData;
     float (*output)[2] = pOutput; // pointer of two value array for stereo
@@ -24,6 +24,21 @@ void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uin
     }
 
     printf("yay\n");
+}
+
+void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
+{
+    drmp3* mp3 = (drmp3*)pDevice->pUserData;
+    float* output = (float*)pOutput;
+
+    // decode mp3 into the output buffer
+    drmp3_uint64 framesRead = drmp3_read_pcm_frames_f32(mp3, frameCount, output);
+
+    if (framesRead < frameCount) {
+        memset(output + framesRead * mp3->channels, 0, (frameCount - framesRead) * mp3->channels * sizeof(float));
+    }
+
+    (void)pInput;
 }
 
 int main(void)
@@ -39,21 +54,23 @@ int main(void)
 
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
     config.playback.format   = ma_format_f32;
-    config.playback.channels = 2;
-    config.sampleRate        = 48000;
+    config.playback.channels = mp3.channels;
+    config.sampleRate        = mp3.sampleRate;
     config.dataCallback      = data_callback;
-    config.pUserData         = &gen;
+    config.pUserData         = &mp3;
 
     ma_device device;
     if(ma_device_init(NULL, &config, &device) != MA_SUCCESS) {
+        drmp3_uninit(&mp3);
         return -1;
     }
     ma_device_start(&device);
 
-    while(true) {}
+    printf("Playing... Press Enter to quit.\n");
+    getchar();
 
     ma_device_uninit(&device);
     drmp3_uninit(&mp3);
-    printf("Hello new project\n");
+
     return 0;
 }
