@@ -4,6 +4,9 @@
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 
+#define DR_MP3_IMPLEMENTATION
+#include "dr_mp3.h"
+
 typedef struct Wave_Generator {
     ma_uint32 frame_count;
 } Wave_Generator;
@@ -25,8 +28,14 @@ void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uin
 
 int main(void)
 {
-    Wave_Generator *gen = {0};
+    drmp3 mp3;
 
+    if (!drmp3_init_file(&mp3, "../Missy Elliott - Get Ur Freak On.mp3", NULL)) {
+        printf("Could not open MP3!\n");
+        return -1;
+    }
+
+    Wave_Generator *gen = {0};
 
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
     config.playback.format   = ma_format_f32;
@@ -44,6 +53,7 @@ int main(void)
     while(true) {}
 
     ma_device_uninit(&device);
+    drmp3_uninit(&mp3);
     printf("Hello new project\n");
     return 0;
 }
